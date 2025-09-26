@@ -1,115 +1,169 @@
-import Image from "next/image";
-import { Geist, Geist_Mono } from "next/font/google";
+import { useState, useEffect } from "react";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-export default function Home() {
+function Light({ color, isOn }) {
   return (
     <div
-      className={`${geistSans.className} ${geistMono.className} font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20`}
+      style={{
+        width: "50px",
+        height: "50px",
+        borderRadius: "50%",
+        backgroundColor: isOn ? color : "gray",
+        margin: "0 5px",
+      }}
+    />
+  );
+}
+
+export default function App() {
+  const [numLights, setNumLights] = useState(3);
+  const [speed, setSpeed] = useState(1000);
+  const [step, setStep] = useState(0);
+  const [phase, setPhase] = useState("Parado");
+  const [score, setScore] = useState({ jogador1: 0, jogador2: 0 });
+  const [winner, setWinner] = useState(null);
+
+  useEffect(() => {
+    let timer;
+    if (phase === "Acendendo") {
+      if (step < numLights) {
+        timer = setTimeout(() => setStep(step + 1), speed);
+      } else {
+        timer = setTimeout(() => setPhase("Go"), speed);
+      }
+    }
+    return () => clearTimeout(timer);
+  }, [phase, step, speed, numLights]);
+
+  function startGame() {
+    setStep(0);
+    setPhase("Acendendo");
+    setWinner(null);
+  }
+
+  function handleClick(player) {
+    if (phase === "Go" && !winner) {
+      setWinner(player);
+      setScore((prev) => ({
+        ...prev,
+        [player]: prev[player] + 1,
+      }));
+      setPhase("Parado");
+    }
+  }
+
+  const isGo = phase === "Go";
+
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        height: "100vh",
+        fontFamily: "Arial, sans-serif",
+      }}
     >
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/pages/index.js
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
+      <h1 style={{ fontSize: "48px", fontWeight: "bold", marginBottom: "40px" }}>
+        Projeto 2 – Jogo de Reflexo
+      </h1>
+
+      <div style={{ width: "300px", marginBottom: "30px" }}>
+        <div style={{ marginBottom: "20px" }}>
+          <label>
+            Número de luzes: {numLights}
+            <input
+              type="range"
+              min="1"
+              max="10"
+              value={numLights}
+              onChange={(e) => setNumLights(Number(e.target.value))}
+              style={{ width: "100%" }}
             />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+          </label>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
+        <div>
+          <label>
+            Velocidade (ms): {speed}
+            <input
+              type="range"
+              min="200"
+              max="2000"
+              step="100"
+              value={speed}
+              onChange={(e) => setSpeed(Number(e.target.value))}
+              style={{ width: "100%" }}
+            />
+          </label>
+        </div>
+      </div>
+
+      <div style={{ display: "flex", gap: "10px", marginBottom: "30px" }}>
+        {Array.from({ length: numLights }).map((_, i) => (
+          <Light
+            key={i}
+            color={isGo ? "green" : "red"}
+            isOn={isGo || (phase === "Acendendo" && step > i)}
           />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
+        ))}
+      </div>
+
+      {isGo && (
+        <h2 style={{ color: "green", fontSize: "36px", marginBottom: "20px" }}>Go!</h2>
+      )}
+
+      <div style={{ display: "flex", gap: "20px", marginBottom: "30px" }}>
+        <button
+          onClick={() => handleClick("jogador1")}
+          style={{
+            padding: "12px 25px",
+            fontSize: "18px",
+            fontWeight: "bold",
+            backgroundColor: "#402f5fff",
+            color: "white",
+            border: "none",
+            borderRadius: "8px",
+            cursor: "pointer",
+          }}
         >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
+          Jogador 1
+        </button>
+        <button
+          onClick={() => handleClick("jogador2")}
+          style={{
+            padding: "12px 25px",
+            fontSize: "18px",
+            fontWeight: "bold",
+            backgroundColor: "#336657ff",
+            color: "white",
+            border: "none",
+            borderRadius: "8px",
+            cursor: "pointer",
+          }}
         >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+          Jogador 2
+        </button>
+      </div>
+
+      <div style={{ fontSize: "24px", fontWeight: "bold", marginBottom: "30px" }}>
+       Jogador 1 : {score.jogador1} / Jogador 2 : {score.jogador2}
+      </div>
+
+      <button
+        onClick={startGame}
+        style={{
+          padding: "12px 25px",
+          fontSize: "18px",
+          fontWeight: "bold",
+          backgroundColor: "#198754",
+          color: "white",
+          border: "none",
+          borderRadius: "8px",
+          cursor: "pointer",
+        }}
+      >
+        Reiniciar Sequência
+      </button>
     </div>
   );
 }
